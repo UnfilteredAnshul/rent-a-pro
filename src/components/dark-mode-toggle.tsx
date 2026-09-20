@@ -2,8 +2,16 @@
 
 import { useDarkMode } from "@/lib/use-dark-mode";
 
-export default function DarkModeToggle({ className }: { className?: string }) {
-  const { dark, toggle } = useDarkMode();
+export default function DarkModeToggle({
+  className,
+  themePreference,
+}: {
+  className?: string;
+  themePreference?: "light" | "dark" | "system" | null;
+}) {
+  const { dark, toggle, mounted, isLocked } = useDarkMode(themePreference);
+
+  if (!mounted || isLocked) return null;
 
   return (
     <button

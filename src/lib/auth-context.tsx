@@ -14,6 +14,8 @@ export interface UserProfile {
   role: "client" | "pro" | "both";
   is_active: boolean;
   permanently_banned: boolean;
+  theme_preference: "light" | "dark" | "system" | null;
+  role_preference: "client" | "pro" | null;
 }
 
 interface AuthContextType {
@@ -21,9 +23,11 @@ interface AuthContextType {
   profile: UserProfile | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error?: string }>;
-  signUp: (email: string, password: string, displayName: string, handle: string, role?: "client" | "pro") => Promise<{ error?: string }>;
+  signUp: (email: string, password: string, displayName: string, handle: string, role?: "client" | "pro", country?: string, currency?: string) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  updateThemePreference: (pref: "light" | "dark" | "system") => Promise<void>;
+  updateRolePreference: (pref: "client" | "pro" | null) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -34,6 +38,8 @@ const AuthContext = createContext<AuthContextType>({
   signUp: async () => ({}),
   signOut: async () => {},
   refreshProfile: async () => {},
+  updateThemePreference: async () => {},
+  updateRolePreference: async () => {},
 });
 
 export function useAuth() {
@@ -48,7 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const fetchProfile = useCallback(async (userId: string) => {
     const { data } = await supabase
       .from("profiles")
-      .select("*")
+      .select("id, display_name, handle, avatar_url, country, headline, role, is_active, permanently_banned, theme_preference, role_preference")
       .eq("id", userId)
       .maybeSingle();
     setProfile(data as UserProfile | null);
@@ -87,12 +93,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error: error?.message };
   };
 
-  const signUp = async (email: string, password: string, displayName: string, handle: string, role: "client" | "pro" = "client") => {
+  const signUp = async (email: string, password: string, displayName: string, handle: string, role: "client" | "pro" = "client", country: string = "IN", currency: string = "INR") => {
     const { error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: { display_name: displayName, handle, role },
+        data: { display_name: displayName, handle, role, country, currency },
       },
     });
     return { error: error?.message };
@@ -103,8 +109,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(null);
   };
 
+  const updateThemePreference = async (pref: "light" | "dark" | "system") => {
+    if (!user) return;
+    const { error } = await supabase
+      .from("profiles")
+      .update({ theme_preference: pref })
+      .eq("id", user.id);
+    if (!error) {
+      setProfile((prev) => prev ? { ...prev, theme_preference: pref } : prev);
+    }
+  };
+
+  const updateRolePreference = async (pref: "client" | "pro" | null) => {
+    if (!user) return;
+    const { error } = await supabase
+      .from("profiles")
+      .update({ role_preference: pref })
+      .eq("id", user.id);
+    if (!error) {
+      setProfile((prev) => prev ? { ...prev, role_preference: pref } : prev);
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ user, profile, loading, signIn, signUp, signOut, refreshProfile }}>
+    <AuthContext.Provider value={{ user, profile, loading, signIn, signUp, signOut, refreshProfile, updateThemePreference, updateRolePreference }}>
       {children}
     </AuthContext.Provider>
   );

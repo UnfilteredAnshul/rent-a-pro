@@ -18,7 +18,9 @@ interface Draft {
   winRate: string;
   hourlyRate: string;
   currency: string;
-  payout: "bank" | "upi" | "paypal" | "crypto" | "";
+  payout: "upi" | "paypal" | "cashapp" | "applepay" | "";
+  availableFrom: string;
+  availableTo: string;
 }
 
 export default function ProOnboarding({ onBack }: { onBack: () => void }) {
@@ -35,6 +37,8 @@ export default function ProOnboarding({ onBack }: { onBack: () => void }) {
     hourlyRate: "",
     currency: "INR",
     payout: "",
+    availableFrom: "",
+    availableTo: "",
   });
   const [done, setDone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -90,17 +94,55 @@ export default function ProOnboarding({ onBack }: { onBack: () => void }) {
 
       if (profileError) throw profileError;
 
-      // Create pro profile
-      await createProProfile(user.id, {
-        game_id: draft.game as GameId,
-        in_game_name: draft.inGameName,
-        rank: draft.rank,
-        kd: Number(draft.kd) || 0,
-        win_rate: Number(draft.winRate) || 0,
-        hourly_rate: Number(draft.hourlyRate),
-        currency: draft.currency,
-        payout_method: draft.payout || undefined,
-      });
+      // Create pro profile (upsert in case one already exists)
+      const { error: proError } = await supabase
+        .from("pro_profiles")
+        .select("id")
+        .eq("profile_id", user.id)
+        .eq("game_id", draft.game)
+        .maybeSingle();
+
+      if (proError) throw proError;
+
+      // Check if one already exists for this game
+      const { data: existing } = await supabase
+        .from("pro_profiles")
+        .select("id")
+        .eq("profile_id", user.id)
+        .eq("game_id", draft.game)
+        .maybeSingle();
+
+      if (existing) {
+        // Update existing
+        const { error: updateErr } = await supabase
+          .from("pro_profiles")
+          .update({
+            in_game_name: draft.inGameName,
+            rank: draft.rank,
+            kd: Number(draft.kd) || 0,
+            win_rate: Number(draft.winRate) || 0,
+            hourly_rate: Number(draft.hourlyRate),
+            currency: draft.currency,
+            payout_method: draft.payout || null,
+            available_from: draft.availableFrom || null,
+            available_to: draft.availableTo || null,
+          })
+          .eq("id", existing.id);
+        if (updateErr) throw updateErr;
+      } else {
+        await createProProfile(user.id, {
+          game_id: draft.game as GameId,
+          in_game_name: draft.inGameName,
+          rank: draft.rank,
+          kd: Number(draft.kd) || 0,
+          win_rate: Number(draft.winRate) || 0,
+          hourly_rate: Number(draft.hourlyRate),
+          currency: draft.currency,
+          payout_method: draft.payout || undefined,
+          available_from: draft.availableFrom || undefined,
+          available_to: draft.availableTo || undefined,
+        });
+      }
 
       setDone(true);
     } catch (err: unknown) {
@@ -299,10 +341,10 @@ export default function ProOnboarding({ onBack }: { onBack: () => void }) {
               <FormField label="Payout method (details added later)">
                 <div className="grid grid-cols-2 gap-1.5 pb-1 px-1">
                   {([
-                    ["bank", "Bank Transfer"],
                     ["upi", "UPI"],
                     ["paypal", "PayPal"],
-                    ["crypto", "Crypto"],
+                    ["cashapp", "Cash App"],
+                    ["applepay", "Apple Pay"],
                   ] as const).map(([id, label]) => (
                     <button
                       key={id}
@@ -319,6 +361,27 @@ export default function ProOnboarding({ onBack }: { onBack: () => void }) {
                     </button>
                   ))}
                 </div>
+              </FormField>
+            </div>
+
+            <div className="rounded-xl border border-border" style={{ background: "var(--color-card)" }}>
+              <FormField label="Available hours (optional)">
+                <div className="flex items-center gap-3 px-3 pb-3">
+                  <input
+                    type="time"
+                    className="ios-input flex-1"
+                    value={draft.availableFrom}
+                    onChange={(e) => set({ availableFrom: e.target.value })}
+                  />
+                  <span className="text-[13px] text-muted-foreground shrink-0">to</span>
+                  <input
+                    type="time"
+                    className="ios-input flex-1"
+                    value={draft.availableTo}
+                    onChange={(e) => set({ availableTo: e.target.value })}
+                  />
+                </div>
+                <p className="text-[11px] text-muted-foreground px-3 pb-3">Leave empty if available anytime</p>
               </FormField>
             </div>
           </>

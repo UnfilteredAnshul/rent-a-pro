@@ -2,19 +2,27 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-export function useDarkMode() {
+type ThemePref = "light" | "dark" | "system" | null;
+
+export function useDarkMode(themePreference?: ThemePref) {
   const [dark, setDark] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem("rap-dark");
-    if (saved !== null) {
-      setDark(saved === "true");
+    if (themePreference === "light") {
+      setDark(false);
+    } else if (themePreference === "dark") {
+      setDark(true);
     } else {
-      setDark(window.matchMedia("(prefers-color-scheme: dark)").matches);
+      const saved = localStorage.getItem("rap-dark");
+      if (saved !== null) {
+        setDark(saved === "true");
+      } else {
+        setDark(window.matchMedia("(prefers-color-scheme: dark)").matches);
+      }
     }
     setMounted(true);
-  }, []);
+  }, [themePreference]);
 
   useEffect(() => {
     if (!mounted) return;
@@ -24,5 +32,7 @@ export function useDarkMode() {
 
   const toggle = useCallback(() => setDark((d) => !d), []);
 
-  return { dark, toggle, mounted };
+  const isLocked = themePreference === "light" || themePreference === "dark";
+
+  return { dark, toggle, mounted, isLocked };
 }

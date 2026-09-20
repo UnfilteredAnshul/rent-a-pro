@@ -27,6 +27,8 @@ export interface ProListing {
   headline: string;
   languages: string[];
   responseMinutes: number;
+  availableFrom: string | null;
+  availableTo: string | null;
 }
 
 export const GAMES: Game[] = [

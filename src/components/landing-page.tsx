@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import DarkModeToggle from "@/components/dark-mode-toggle";
+import { useAuth } from "@/lib/auth-context";
 
 const GAMES = [
   { id: "bgmi", name: "BGMI", color: "#F59E0B" },
@@ -13,6 +15,18 @@ const GAMES = [
 
 export default function LandingPage() {
   const router = useRouter();
+  const { user, profile, loading } = useAuth();
+  const isLoggedIn = !!user;
+
+  useEffect(() => {
+    if (!loading && isLoggedIn && profile?.role_preference) {
+      if (profile.role_preference === "client") {
+        router.push("/browse");
+      } else {
+        router.push("/browse?tab=pro");
+      }
+    }
+  }, [loading, isLoggedIn, profile, router]);
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -23,16 +37,27 @@ export default function LandingPage() {
             Rent <span className="text-primary">a</span> Pro
           </span>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => router.push("/browse")} className="ios-btn-secondary !min-h-[36px] !text-sm px-3 items-center">
-              Browse Pros
-            </button>
-            <DarkModeToggle />
-            <button type="button" onClick={() => router.push("/auth?mode=login")} className="ios-btn-secondary !min-h-[36px] !text-sm px-3">
-              Sign In
-            </button>
-            <button type="button" onClick={() => router.push("/auth?mode=signup")} className="ios-btn-primary !min-h-[36px] !text-sm px-4">
-              Sign Up
-            </button>
+            {isLoggedIn ? (
+              <>
+                <button type="button" onClick={() => router.push("/dashboard")} className="ios-btn-secondary !min-h-[36px] !text-sm px-3 items-center">
+                  Dashboard
+                </button>
+                <DarkModeToggle themePreference={profile?.theme_preference} />
+              </>
+            ) : (
+              <>
+                <button type="button" onClick={() => router.push("/browse")} className="ios-btn-secondary !min-h-[36px] !text-sm px-3 items-center">
+                  Browse Pros
+                </button>
+                <DarkModeToggle themePreference={null} />
+                <button type="button" onClick={() => router.push("/auth?mode=login")} className="ios-btn-secondary !min-h-[36px] !text-sm px-3">
+                  Sign In
+                </button>
+                <button type="button" onClick={() => router.push("/auth?mode=signup")} className="ios-btn-primary !min-h-[36px] !text-sm px-4">
+                  Sign Up
+                </button>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -40,26 +65,69 @@ export default function LandingPage() {
       {/* Hero */}
       <section className="relative overflow-hidden px-4 pt-16 pb-20 sm:px-6 sm:pt-24 sm:pb-28">
         <div className="mx-auto max-w-3xl text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-1.5 text-[12px] font-semibold text-muted-foreground mb-6" style={{ background: "var(--color-card)" }}>
-            <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-            Live now — {6} pros online
-          </div>
-          <h1 className="font-display text-[40px] font-extrabold leading-[1.1] tracking-tight sm:text-[56px]" style={{ color: "var(--color-foreground)" }}>
-            Level Up<br />
-            <span className="text-primary">Your Game</span>
-          </h1>
-          <p className="mt-5 text-[16px] text-muted-foreground leading-relaxed max-w-lg mx-auto sm:text-[18px]">
-            Connect with elite pro gamers across BGMI, PUBGM, CS2, and Valorant.
-            Book hourly sessions, push ranks, and dominate.
-          </p>
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <button type="button" onClick={() => router.push("/auth")} className="w-full sm:w-auto ios-btn-primary px-8 py-3 text-[15px]">
-              Hire a Pro
-            </button>
-            <button type="button" onClick={() => router.push("/auth")} className="w-full sm:w-auto ios-btn-secondary px-8 py-3 text-[15px]">
-              Become a Pro
-            </button>
-          </div>
+          {isLoggedIn ? (
+            <>
+              <h1 className="font-display text-[36px] font-extrabold leading-[1.1] tracking-tight sm:text-[48px]" style={{ color: "var(--color-foreground)" }}>
+                Welcome back, {profile?.display_name?.split(" ")[0] || "there"}
+              </h1>
+              <p className="mt-4 text-[16px] text-muted-foreground leading-relaxed max-w-lg mx-auto sm:text-[18px]">
+                What would you like to do today?
+              </p>
+              <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => router.push("/browse")}
+                  className="w-full sm:w-auto group relative rounded-2xl border-2 border-border p-6 sm:p-8 text-left transition-all hover:border-primary ios-pressable"
+                  style={{ background: "var(--color-card)" }}
+                >
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 mb-3">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/><path d="M11 8v6M8 11h6"/>
+                    </svg>
+                  </div>
+                  <p className="font-display text-[18px] font-bold text-foreground">Hire a Pro</p>
+                  <p className="mt-1 text-[13px] text-muted-foreground">Browse elite gamers and book sessions</p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => router.push("/browse?tab=pro")}
+                  className="w-full sm:w-auto group relative rounded-2xl border-2 border-border p-6 sm:p-8 text-left transition-all hover:border-primary ios-pressable"
+                  style={{ background: "var(--color-card)" }}
+                >
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl mb-3" style={{ backgroundColor: "#F59E0B12" }}>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                    </svg>
+                  </div>
+                  <p className="font-display text-[18px] font-bold text-foreground">Become a Pro</p>
+                  <p className="mt-1 text-[13px] text-muted-foreground">Set your rate and start earning</p>
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-1.5 text-[12px] font-semibold text-muted-foreground mb-6" style={{ background: "var(--color-card)" }}>
+                <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
+                Live now — {6} pros online
+              </div>
+              <h1 className="font-display text-[40px] font-extrabold leading-[1.1] tracking-tight sm:text-[56px]" style={{ color: "var(--color-foreground)" }}>
+                Level Up<br />
+                <span className="text-primary">Your Game</span>
+              </h1>
+              <p className="mt-5 text-[16px] text-muted-foreground leading-relaxed max-w-lg mx-auto sm:text-[18px]">
+                Connect with elite pro gamers across BGMI, PUBGM, CS2, and Valorant.
+                Book hourly sessions, push ranks, and dominate.
+              </p>
+              <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
+                <button type="button" onClick={() => router.push("/auth")} className="w-full sm:w-auto ios-btn-primary px-8 py-3 text-[15px]">
+                  Hire a Pro
+                </button>
+                <button type="button" onClick={() => router.push("/auth")} className="w-full sm:w-auto ios-btn-secondary px-8 py-3 text-[15px]">
+                  Become a Pro
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </section>
 

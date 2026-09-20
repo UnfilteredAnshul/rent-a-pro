@@ -35,6 +35,8 @@ export interface DbProProfile {
   reviews_count: number;
   is_online: boolean;
   payout_method: string | null;
+  available_from: string | null;
+  available_to: string | null;
   created_at: string;
   profiles: DbProfile;
 }
@@ -173,6 +175,8 @@ export async function fetchPros(): Promise<ProListingRow[]> {
     winRate: row.win_rate,
     headline: row.profiles.headline ?? "",
     responseMinutes: row.response_minutes,
+    availableFrom: row.available_from ?? null,
+    availableTo: row.available_to ?? null,
   }));
 }
 
@@ -189,6 +193,8 @@ export async function createProProfile(profileId: string, data: {
   hourly_rate: number;
   currency: string;
   payout_method?: string;
+  available_from?: string;
+  available_to?: string;
 }) {
   const { error } = await supabase.from("pro_profiles").insert({
     profile_id: profileId,
@@ -200,8 +206,55 @@ export async function createProProfile(profileId: string, data: {
     hourly_rate: data.hourly_rate,
     currency: data.currency,
     payout_method: data.payout_method ?? null,
+    available_from: data.available_from ?? null,
+    available_to: data.available_to ?? null,
   });
 
+  if (error) throw error;
+}
+
+// ============================================
+// Pro Listings (multiple per user)
+// ============================================
+
+export async function fetchProListings(userId: string): Promise<DbProProfile[]> {
+  const { data, error } = await supabase
+    .from("pro_profiles")
+    .select("*")
+    .eq("profile_id", userId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Failed to fetch pro listings:", error);
+    return [];
+  }
+  return (data as DbProProfile[]) ?? [];
+}
+
+export async function updateProProfile(listingId: string, updates: {
+  in_game_name?: string;
+  rank?: string;
+  kd?: number;
+  win_rate?: number;
+  hourly_rate?: number;
+  currency?: string;
+  payout_method?: string | null;
+  is_online?: boolean;
+  available_from?: string | null;
+  available_to?: string | null;
+}) {
+  const { error } = await supabase
+    .from("pro_profiles")
+    .update(updates)
+    .eq("id", listingId);
+  if (error) throw error;
+}
+
+export async function deleteProProfile(listingId: string) {
+  const { error } = await supabase
+    .from("pro_profiles")
+    .delete()
+    .eq("id", listingId);
   if (error) throw error;
 }
 
@@ -268,6 +321,47 @@ export async function transitionBooking(
     p_user_id: userId,
   });
   if (error) throw error;
+}
+
+// ============================================
+// Requests (bookings filtered by status)
+// ============================================
+
+export async function fetchIncomingRequests(proUserId: string): Promise<BookingRow[]> {
+  const { data, error } = await supabase
+    .from("bookings")
+    .select(`
+      *,
+      client:profiles!bookings_client_id_fkey(display_name, handle, avatar_url),
+      pro:pro_profiles(id, game_id, rank, hourly_rate, currency, profiles(display_name, handle, avatar_url))
+    `)
+    .eq("pro.profiles.id", proUserId)
+    .eq("status", "pending")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Failed to fetch incoming requests:", error);
+    return [];
+  }
+  return (data as BookingRow[]) ?? [];
+}
+
+export async function fetchSentRequests(clientUserId: string): Promise<BookingRow[]> {
+  const { data, error } = await supabase
+    .from("bookings")
+    .select(`
+      *,
+      client:profiles!bookings_client_id_fkey(display_name, handle, avatar_url),
+      pro:pro_profiles(id, game_id, rank, hourly_rate, currency, profiles(display_name, handle, avatar_url))
+    `)
+    .eq("client_id", clientUserId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Failed to fetch sent requests:", error);
+    return [];
+  }
+  return (data as BookingRow[]) ?? [];
 }
 
 // ============================================

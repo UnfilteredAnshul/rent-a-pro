@@ -3,11 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import Filters, { DEFAULT_FILTERS, type FilterState } from "@/components/filters";
+import Filters, { type FilterState } from "@/components/filters";
 import ProCard from "@/components/pro-card";
 import ProDialog from "@/components/pro-dialog";
 import ProOnboarding from "@/components/pro-onboarding";
-import type { ProListing } from "@/lib/marketplace-data";
+import type { ProListing, GameId } from "@/lib/marketplace-data";
+import { GAMES } from "@/lib/marketplace-data";
 import { fetchPros, type ProListingRow } from "@/lib/db";
 import { useAuth } from "@/lib/auth-context";
 import { useDarkMode } from "@/lib/use-dark-mode";
@@ -23,15 +24,22 @@ function isTabActive(current: Tab, target: Tab): boolean {
 export default function Marketplace() {
   const searchParams = useSearchParams();
   const initialTab = searchParams.get("tab") === "pro" ? "pro" : "browse";
-  const [tab, setTab] = useState<Tab>(initialTab);
-  const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
-  const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<ProListing | null>(null);
-  const { dark } = useDarkMode();
-  const [pros, setPros] = useState<ProListing[]>([]);
-  const [loading, setLoading] = useState(true);
   const { user, profile, loading: authLoading, signOut } = useAuth();
   const router = useRouter();
+  const { dark } = useDarkMode();
+  const [tab, setTab] = useState<Tab>(initialTab);
+  const [filters, setFilters] = useState<FilterState>({
+    game: "all",
+    region: profile?.country ?? "IN",
+    maxRate: 5000,
+    minRating: 0,
+    minContracts: 0,
+    sort: "rating",
+  });
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<ProListing | null>(null);
+  const [pros, setPros] = useState<ProListing[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -48,12 +56,15 @@ export default function Marketplace() {
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const userCountry = profile?.country ?? "IN";
     const filtered = pros.filter((p) => {
       if (filters.game !== "all" && p.game !== filters.game) return false;
       if (filters.region !== "any" && p.country !== filters.region) return false;
       if (p.hourlyRate > filters.maxRate) return false;
       if (p.rating < filters.minRating) return false;
       if (p.contractsCompleted < filters.minContracts) return false;
+      const game = GAMES.find((g) => g.id === p.game);
+      if (game?.restrictedTo && game.restrictedTo !== userCountry) return false;
       if (q && !`${p.displayName} ${p.handle} ${p.headline}`.toLowerCase().includes(q))
         return false;
       return true;
@@ -108,7 +119,7 @@ export default function Marketplace() {
                 <span className="hidden md:inline">Sign In</span>
               </button>
             )}
-            <DarkModeToggle />
+            <DarkModeToggle themePreference={profile?.theme_preference} />
             <div className="hidden md:block">
               <DesktopTabToggle tab={tab} setTab={setTab} />
             </div>
@@ -154,7 +165,7 @@ export default function Marketplace() {
         </div>
 
         {results.length === 0 ? (
-          <EmptyState onReset={() => { setFilters(DEFAULT_FILTERS); setQuery(""); }} />
+          <EmptyState onReset={() => { setFilters({ game: "all", region: profile?.country ?? "IN", maxRate: 5000, minRating: 0, minContracts: 0, sort: "rating" }); setQuery(""); }} />
         ) : (
           <ul className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 pb-8">
             {results.map((p) => (
@@ -183,7 +194,7 @@ export default function Marketplace() {
               </svg>
             }
           />
-          <DarkModeToggle className="!rounded-none flex flex-col items-center justify-center gap-0.5 py-2" />
+          <DarkModeToggle className="!rounded-none flex flex-col items-center justify-center gap-0.5 py-2" themePreference={profile?.theme_preference} />
           <TabItem
             label="Become a Pro"
             active={isTabActive(tab, "pro")}

@@ -50,13 +50,22 @@ export default function ProCard({
         <span>{pro.rank}</span>
         <span className="flex items-center gap-1">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="opacity-50">
-            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" strokeLinecap="round" strokeLinejoin="round"/>
+            <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
           </svg>
-          {pro.responseMinutes}m avg reply
+          {pro.availableFrom && pro.availableTo
+            ? `${formatTime(pro.availableFrom)}–${formatTime(pro.availableTo)}`
+            : "Anytime"}
         </span>
       </div>
     </button>
   );
+}
+
+function formatTime(time: string): string {
+  const [h, m] = time.split(":").map(Number);
+  const ampm = h >= 12 ? "PM" : "AM";
+  const hour12 = h % 12 || 12;
+  return `${hour12}:${String(m).padStart(2, "0")}${ampm}`;
 }
 
 function StarIcon() {
