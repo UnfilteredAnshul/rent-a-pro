@@ -1,26 +1,172 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-background: #FAF9F7;
+  --color-foreground: #1A1A1A;
+  --color-card: #FFFFFF;
+  --color-card-foreground: #1A1A1A;
+  --color-muted: #F3F2EF;
+  --color-muted-foreground: #6B7280;
+  --color-primary: #10B981;
+  --color-primary-foreground: #FFFFFF;
+  --color-accent: #10B981;
+  --color-accent-foreground: #FFFFFF;
+  --color-border: #E8E5E0;
+  --color-ring: #10B981;
+  --color-success: #10B981;
+  --color-warning: #F59E0B;
+  --color-danger: #EF4444;
+  --color-separator: #E8E5E0;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-outfit), var(--font-inter), sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+html.dark {
+  --color-background: #111318;
+  --color-foreground: #E4E4E7;
+  --color-card: #1C1E26;
+  --color-card-foreground: #E4E4E7;
+  --color-muted: #23252D;
+  --color-muted-foreground: #A1A1AA;
+  --color-border: #2E3039;
+  --color-separator: #2E3039;
+  color: var(--color-foreground);
+  color-scheme: dark;
+}
+html.dark body {
+  color-scheme: dark;
+  color: var(--color-foreground);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  -webkit-tap-highlight-color: transparent;
+  color: var(--color-foreground);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+::selection {
+  background: rgba(16, 185, 129, 0.2);
+}
+
+@layer utilities {
+  .card-shadow {
+    box-shadow:
+      0 1px 3px rgba(0, 0, 0, 0.06),
+      0 4px 16px rgba(0, 0, 0, 0.04);
+  }
+  html.dark .card-shadow {
+    box-shadow:
+      0 1px 3px rgba(0, 0, 0, 0.3),
+      0 4px 16px rgba(0, 0, 0, 0.2);
+  }
+
+  .card-shadow-hover {
+    box-shadow:
+      0 2px 6px rgba(0, 0, 0, 0.08),
+      0 8px 24px rgba(0, 0, 0, 0.06);
+  }
+  html.dark .card-shadow-hover {
+    box-shadow:
+      0 2px 6px rgba(0, 0, 0, 0.4),
+      0 8px 24px rgba(0, 0, 0, 0.3);
+  }
+
+  .ios-pressable {
+    transition: transform 120ms ease, opacity 120ms ease;
+  }
+  .ios-pressable:active {
+    transform: scale(0.97);
+    opacity: 0.85;
+  }
+
+  .ios-btn-primary {
+    background: #10B981;
+    color: white;
+    border-radius: 12px;
+    min-height: 48px;
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: -0.01em;
+    transition: background 150ms ease, transform 120ms ease;
+  }
+  .ios-btn-primary:hover {
+    background: #059669;
+  }
+  .ios-btn-primary:active {
+    transform: scale(0.97);
+  }
+
+  .ios-btn-secondary {
+    background: var(--color-muted);
+    color: var(--color-foreground);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    min-height: 48px;
+    font-weight: 600;
+    font-size: 15px;
+    transition: background 150ms ease;
+  }
+  .ios-btn-secondary:hover {
+    background: var(--color-border);
+  }
+  .ios-btn-secondary:active {
+    opacity: 0.8;
+  }
+
+  .ios-input {
+    background: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 15px;
+    color: var(--color-foreground);
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+  .ios-input:focus {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+    outline: none;
+  }
+  .ios-input::placeholder {
+    color: var(--color-muted-foreground);
+  }
+  input[type="search"]::-webkit-search-cancel-button,
+  input[type="search"]::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .ios-divider {
+    height: 1px;
+    background: var(--color-separator);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  .ios-pressable:active,
+  .ios-btn-primary:active {
+    transform: none;
+  }
 }

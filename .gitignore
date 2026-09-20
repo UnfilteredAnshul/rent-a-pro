@@ -39,3 +39,16 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# screenshots
+desktop.png
+mobile.png
+
+# misc
+CONTEXT.md
+skills-lock.json
+prisma7.config.ts
+
+# local tools
+.agents/
+prisma/
